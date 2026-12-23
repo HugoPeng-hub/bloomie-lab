@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小红花食堂 · 小花互动实验室</title>
+<style>
+*{box-sizing:border-box}body{--r:#E71F22;--p:#FFD3D3;--w:#FFF9F2;--l:1px solid var(--r);margin:0;background:var(--w);color:#202020;font:16px "PingFang SC","苹方-简","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif}
+:lang(en),#idx,.step small{font-family:"SF Pro Text","SF Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#idx,.step small{font-variant-numeric:tabular-nums}
+button{cursor:pointer;border:0;color:inherit;background:none;font:inherit;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--r);outline-offset:-3px}
+nav{display:grid;grid-template-columns:repeat(8,1fr);border-bottom:var(--l);color:var(--r)}
+nav button{height:64px;border-right:var(--l);letter-spacing:-.03em}
+nav button:last-child{border:0}button:hover{background:var(--p)}nav button[aria-pressed=true]{background:var(--r);color:var(--w)}
+main{display:grid;grid-template-columns:3fr 2fr;min-height:calc(100svh - 65px)}
+section,aside{min-width:0;display:flex;flex-direction:column;padding:clamp(24px,3.4vw,62px)}
+section{border-right:var(--l);color:var(--r)}header,footer,.row,.pair{display:flex;align-items:center;justify-content:space-between;gap:12px}
+strong{font-size:20px}strong b{font-size:16px;margin-left:10px;letter-spacing:-.04em}
+small,footer,.mono,output{font-size:14px;line-height:1.6}
+figure{position:relative;margin:16px 0;flex:1;min-height:330px}
+canvas{position:absolute;width:100%;height:100%;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+aside header{color:var(--r);border-bottom:var(--l);padding-bottom:14px}
+article{margin:auto 0;padding:42px 0}
+h1{margin:0;color:var(--r);font-size:clamp(32px,3.75vw,78px);letter-spacing:-.045em;line-height:1.2}
+#title{margin:14px 0 36px;font-size:17px;line-height:1.7}
+.step{border-top:var(--l);display:flex;gap:16px;align-items:baseline;padding:20px 0 0;margin-top:20px}
+.step small{font-size:14px;color:var(--r)}
+.step b{font-size:clamp(18px,1.6vw,28px);font-weight:600}
+.step p{margin:7px 0 0;line-height:1.6;color:#634940}
+output{color:var(--r);border-top:var(--l);padding-top:14px}
+#hint{font-weight:600;font-size:16px}#action{font-size:14px;color:#503d37}
+#guide{margin:0;padding:10px 4%;text-align:center;font-size:16px;line-height:1.6;border-bottom:var(--l)}
+#guide b{color:var(--r)}main{min-height:calc(100svh - 112px)}
+nav button{letter-spacing:0;padding:0 3px}
+@media(max-width:1000px){nav button{font-size:14px}aside{padding:22px}}
+@media(max-width:800px){nav{grid-template-columns:repeat(4,1fr)}nav button{height:44px;font-size:clamp(12px,3.5vw,16px)}nav button:nth-child(-n+4){border-bottom:var(--l)}nav button:nth-child(4){border-right:0}main{display:block}#guide{font-size:14px;padding:9px 14px}section{border:0;border-bottom:var(--l);padding:18px 20px;height:49svh;min-height:288px}aside{padding:18px 20px}article{padding:20px 0}h1{font-size:clamp(30px,8vw,44px)}#title{margin:8px 0 16px;font-size:16px}strong{font-size:17px}strong b{font-size:14px}#hint{font-size:15px}#action{font-size:13px}figure{margin:6px 0}footer{gap:5px}.step{padding-top:14px;margin-top:14px}}
+</style>
+<p id="guide"><b>小红花食堂 · 品牌角色互动实验室</b>　选个场景，等小花出场，直接点它就能互动。</p>
+<nav aria-label="切换小花的八个场景"></nav>
+<main>
+<section><header><strong>小红花食堂<b lang="en">Bloomie</b></strong><small id="idx"></small></header>
+<figure><canvas role="button" tabindex="0" aria-label="触发角色动作"></canvas></figure>
+<footer><span id="hint">正在载入…</span><span id="action"></span></footer></section>
+<aside><header class="mono">互动玩法 <span id="status" role="status">加载中</span></header>
+<article><h1 aria-live="polite"></h1><p id="title"></p><div id="steps"></div></article>
+<output aria-live="polite" id="live"></output></aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),canvas=$('canvas');
+const models=[['Gift','Bloomie','Bloomie • Gift'],['Read','Bloomie · Recipe','Read','holding'],['Whisk','Bloomie · Whisk','Whisk','mixing'],['Serve','Bloomie · Serve','Serve'],['Tea','Bloomie · Tea Soft','Tea'],['Shades','Bloomie · Shades','Shades'],['Hmm','Bloomie · Hmm','Hmm'],['Huff','Bloomie · Huff','Huff']];
+const scenes=[
+ ['礼物举高高','今天有礼物！','今天也要奖励一下自己。小花已经把礼物准备好啦！','点一下小花','小花会开心地跳起来，把礼物举高高。','再点一次，还能看小花蹦起来。'],
+ ['读点菜谱','今天吃点啥？','小花正在研究今天的菜单。','点一下小花','看小花掀起书页。','再点一下，让书页落下。'],
+ ['大厨开工','大厨小花开工啦！','来给小花搭把手，一起打个蛋。','点一下小花','让小花挥起打蛋器。','再点一下，让小花歇一歇。'],
+ ['上菜啦','久等啦，上菜！','小花端着盘子一路小跑，手上还有绝活。','点一下小花','留意盘子，看小花怎么把它颠起来。','再点一次，再颠一下。'],
+ ['喝口奶茶','喝口奶茶歇会儿','忙了一上午，终于轮到小花休息啦。','点一下小花','看它举起杯子，吸一口奶茶。','再点一下，再喝一口。'],
+ ['臭屁小花','今天有点酷','墨镜一戴，小花就开始耍帅。','点一下小花','留意墨镜后面的小眼神。','再点一下，再摆个姿势。'],
+ ['满头问号','嗯？啥情况？','刚刚说到哪儿了？小花没跟上。','点一下小花','看看它头顶会冒出什么。','再点一下，问号又来啦。'],
+ ['咋这样嘛','哼，咋这样嘛！','小花有点不服气，全写在脸上了。','点一下小花','留意它的眉毛和头顶的小气泡。','再点一下，再哼一声。']
+];
+let player,bytes,version=0,near,activate,hover=false;
+function add(parent,tag,text='',cls=''){const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node}
+function dispose(){version++;activate=near=null;player?.cleanup();player=null}
+function fail(e){dispose();$('#status').textContent='加载失败';$('#hint').textContent=String(e.message||e);$('#live').textContent='';$('#action').textContent='';console.error(e)}
+const buttons=scenes.map(([name],i)=>{const b=add($('nav'),'button',name);b.onclick=()=>select(i);return b});
+function select(i){
+ if(!bytes||buttons[i].getAttribute('aria-pressed')==='true'&&player)return;
+ dispose();
+ const token=version,[name,artboard,stateMachine,binding]=models[i];
+ const [tabName,headline,story,gesture,effect,again]=scenes[i];
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ $('#status').textContent='加载中';$('#idx').textContent='0'+(i+1)+' / 08';
+ $('#hint').textContent='正在载入…';$('h1').textContent=headline;$('#title').textContent=story;
+ canvas.setAttribute('aria-label',gesture+'，'+effect);$('#action').textContent='';
+ const steps=$('#steps');steps.replaceChildren();$('#live').textContent='';
+ function step(what,result){const row=add(steps,'div','','step');add(row,'small','0'+steps.childElementCount);const desc=add(row,'div');add(desc,'b',what);add(desc,'p',result)}
+ const mouse=matchMedia('(hover:hover) and (pointer:fine)').matches;
+ if(!i&&mouse)step('把鼠标移到小花身上','小花会睁开眼睛看你。');
+ step(gesture,effect);
+
+ if(binding)step('再点一下小花',i===1?'让小花放下书页。':'让小花停下搅拌。');
+ try{player=new rive.Rive({canvas,buffer:bytes.slice(0),artboard,stateMachine,autoplay:true,autoBind:!!binding,shouldDisableRiveListeners:true,
+ layout:new rive.Layout({fit:rive.Fit.Contain,alignment:rive.Alignment.Center}),
+ onLoadError:()=>{if(token===version)fail('无法加载 '+tabName)},
+ onLoad:()=>{if(token!==version)return;try{
+ player.resizeDrawingSurfaceToCanvas();
+ const inputs=player.stateMachineInputs(stateMachine)||[];
+ const trig=inputs.find(v=>v.type===rive.StateMachineInputType.Trigger);
+ const toggle=binding&&player.viewModelInstance?.boolean(binding);
+ if(!toggle&&!trig)throw Error('未找到互动动作');
+ const hint=()=>{$('#hint').textContent=toggle?.value?(i===1?'再点一下，放下书页':'再点一下，暂停搅拌'):gesture;};
+ if(i===0){
+ const nearby=inputs.find(v=>v.name==='Nearby');
+ near=v=>{nearby.value=v};
+ near(hover);
+ }
+ activate=()=>{if(toggle)toggle.value=!toggle.value;else trig.fire();hint();$('#live').textContent=toggle&&!toggle.value?effect:again};
+ hint();$('#status').textContent='已载入';$('#action').textContent=binding?'再点一下可切换':'可重复点击';
+ $('#live').textContent='换个场景，看看小花还有哪些小动作。';
+ }catch(e){fail(e)}}})}catch(e){fail(e)}
+}
+canvas.onpointerenter=e=>{if(e.pointerType==='mouse'){hover=true;near?.(true)}};
+canvas.onpointerleave=e=>{if(e.pointerType==='mouse'){hover=false;near?.(false)}};
+window.addEventListener('blur',()=>{hover=false;near?.(false)});
+canvas.onclick=()=>activate?.();
+canvas.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)activate?.()}};
+new ResizeObserver(()=>player?.loaded&&player.resizeDrawingSurfaceToCanvas()).observe(canvas);
+window.addEventListener('pagehide',e=>{if(!e.persisted)dispose()});
+async function start(){
+ if(location.protocol==='file:')throw Error('请通过本地 HTTP 服务打开此页');
+ if(!window.rive)throw Error('Rive CDN 加载失败，请检查网络');
+ rive.RuntimeLoader.setWasmUrl('https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.wasm');
+ const r=await fetch('./bloomie.riv');if(!r.ok)throw Error('bloomie.riv · HTTP '+r.status);
+ bytes=await r.arrayBuffer();select(0)
+}
+start().catch(fail);
+</script>
+</html>
