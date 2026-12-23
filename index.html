@@ -45,7 +45,7 @@ nav button{letter-spacing:0;padding:0 3px}
 <article><h1 aria-live="polite"></h1><p id="title"></p><div id="steps"></div></article>
 <output aria-live="polite" id="live"></output></aside>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.js"></script>
+<script src="./rive.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),canvas=$('canvas');
@@ -110,8 +110,9 @@ new ResizeObserver(()=>player?.loaded&&player.resizeDrawingSurfaceToCanvas()).ob
 window.addEventListener('pagehide',e=>{if(!e.persisted)dispose()});
 async function start(){
  if(location.protocol==='file:')throw Error('请通过本地 HTTP 服务打开此页');
- if(!window.rive)throw Error('Rive CDN 加载失败，请检查网络');
- rive.RuntimeLoader.setWasmUrl('https://cdn.jsdelivr.net/npm/@rive-app/canvas@2.61.0/rive.wasm');
+ if(!window.rive)throw Error('动画脚本 rive.js 加载失败，请刷新页面');
+ rive.RuntimeLoader.setWasmUrl(new URL('./rive.wasm',document.baseURI).href);
+ rive.RuntimeLoader.setWasmFallbackUrl(null);
  const r=await fetch('./bloomie.riv');if(!r.ok)throw Error('bloomie.riv · HTTP '+r.status);
  bytes=await r.arrayBuffer();select(0)
 }
